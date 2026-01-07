@@ -1,0 +1,71 @@
+# =========================
+# Go
+# =========================
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+server
+
+# Go build artifacts
+/bin/
+/pkg/
+
+# Go test
+*.test
+*.out
+
+# =========================
+# Terraform
+# =========================
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform variables (often contain secrets)
+*.tfvars
+*.tfvars.json
+
+# Terraform override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# =========================
+# Docker
+# =========================
+.dockerignore
+**/docker-compose.override.yml
+
+# =========================
+# GCP / credentials
+# =========================
+# Never commit credentials
+*.json
+!*.example.json
+
+# ADC local credentials
+application_default_credentials.json
+
+# gcloud config (local only)
+.gcloud/
+
+# =========================
+# OS / editor
+# =========================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# =========================
+# Logs
+# =========================
+*.log
