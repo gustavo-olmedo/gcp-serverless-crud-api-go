@@ -6,10 +6,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"cloud.google.com/go/firestore"
 	"github.com/google/uuid"
+	"google.golang.org/api/iterator"
 )
 
 type Item struct {
@@ -48,6 +50,8 @@ func main() {
 		switch r.Method {
 		case http.MethodPost:
 			createItem(w, r, client)
+		case http.MethodGet:
+			listItems(w, r, client)
 		default:
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		}
@@ -89,6 +93,43 @@ func createItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 	}
 
 	writeJSON(w, 201, map[string]any{"item": item})
+}
+
+func listItems(w http.ResponseWriter, r *http.Request, client *firestore.Client) {
+	ctx := r.Context()
+
+	limit := 25
+	if q := r.URL.Query().Get("limit"); q != "" {
+		if v, err := strconv.Atoi(q); err == nil && v > 0 {
+			if v > 100 {
+				v = 100
+			}
+			limit = v
+		}
+	}
+
+	iter := client.Collection(collectionName).Limit(limit).Documents(ctx)
+	defer iter.Stop()
+
+	items := make([]Item, 0, limit)
+
+	for {
+		doc, err := iter.Next()
+		if err == iterator.Done {
+			break
+		}
+
+		if err != nil {
+			writeJSON(w, 500, map[string]any{"error": err.Error()})
+			return
+		}
+
+		var item Item
+		_ = doc.DataTo(&item)
+		items = append(items, item)
+	}
+
+	writeJSON(w, 200, map[string]any{"items": items, "count": len(items)})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
