@@ -71,6 +71,8 @@ func main() {
 			getItem(w, r, client, id)
 		case http.MethodPut:
 			updateItem(w, r, client, id)
+		case http.MethodDelete:
+			deleteItem(w, r, client, id)
 		default:
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		}
@@ -174,18 +176,22 @@ func updateItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 		Description *string `json:"description"`
 	}
 
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		log.Printf("JSON decode error: %v", err)
+		writeJSON(w, 400, map[string]any{"error": "Invalid JSON"})
+		return
+	}
 	
 	updates := []firestore.Update{
-		{Path: "updatedAt", Value: time.Now().UTC()},
+		{Path: "UpdatedAt", Value: time.Now().UTC()},
 	}
 
 	if body.Name != nil {
-		updates = append(updates, firestore.Update{Path: "name", Value: *body.Name})
+		updates = append(updates, firestore.Update{Path: "Name", Value: *body.Name})
 	}
 
 	if body.Description != nil {
-		updates = append(updates, firestore.Update{Path: "description", Value: *body.Description})
+		updates = append(updates, firestore.Update{Path: "Description", Value: *body.Description})
 	}
 
 	_, err := client.Collection(collectionName).Doc(id).Update(ctx, updates)
@@ -195,6 +201,18 @@ func updateItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 	}
 
 	getItem(w, r, client, id)
+}
+
+func deleteItem(w http.ResponseWriter, r *http.Request, client *firestore.Client, id string) {
+	ctx := r.Context()
+
+	_, err := client.Collection(collectionName).Doc(id).Delete(ctx)
+	if err != nil {
+		writeJSON(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
