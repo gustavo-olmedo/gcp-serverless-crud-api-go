@@ -44,7 +44,14 @@ func main() {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{
 			"ok": true,
-			"message": "hello from Go",
+			"service": "crud-api-go",
+			"routes": []string{
+				"POST /items",
+				"GET /items?limit=25",
+				"GET /items/{id}",
+				"PUT /items/{id}",
+				"DELETE /items/{id}",
+			},
 		})
 	})
 
