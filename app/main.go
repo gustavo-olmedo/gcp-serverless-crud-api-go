@@ -69,6 +69,8 @@ func main() {
 		switch r.Method {
 		case http.MethodGet:
 			getItem(w, r, client, id)
+		case http.MethodPut:
+			updateItem(w, r, client, id)
 		default:
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		}
@@ -162,6 +164,37 @@ func getItem (w http.ResponseWriter, r *http.Request, client *firestore.Client, 
 	_ = doc.DataTo(&item)
 
 	writeJSON(w, 200, map[string]any{"item": item})
+}
+
+func updateItem(w http.ResponseWriter, r *http.Request, client *firestore.Client, id string) {
+	ctx := r.Context()
+
+	var body struct {
+		Name *string `json:"name"`
+		Description *string `json:"description"`
+	}
+
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	
+	updates := []firestore.Update{
+		{Path: "updatedAt", Value: time.Now().UTC()},
+	}
+
+	if body.Name != nil {
+		updates = append(updates, firestore.Update{Path: "name", Value: *body.Name})
+	}
+
+	if body.Description != nil {
+		updates = append(updates, firestore.Update{Path: "description", Value: *body.Description})
+	}
+
+	_, err := client.Collection(collectionName).Doc(id).Update(ctx, updates)
+	if err != nil {
+		writeJSON(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+
+	getItem(w, r, client, id)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
