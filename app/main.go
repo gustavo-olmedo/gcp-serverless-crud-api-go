@@ -15,12 +15,13 @@ import (
 	"google.golang.org/api/iterator"
 )
 
+// Item uses explicit firestore tags to enforce lowercase keys in the database
 type Item struct {
-	ID string `json:"id"`
-	Name string `json:"name,omitempty"`
-	Description string `json:"description,omitempty"`
-	CreatedAt time.Time `json:"createdAt,omitempty"`
-	UpdatedAt time.Time `json:"updatedAt,omitempty"`
+	ID          string    `json:"id"          firestore:"id"`
+	Name        string    `json:"name"        firestore:"name,omitempty"`
+	Description string    `json:"description" firestore:"description,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"   firestore:"createdAt,omitempty"`
+	UpdatedAt   time.Time `json:"updatedAt"   firestore:"updatedAt,omitempty"`
 }
 
 const collectionName = "items"
@@ -95,7 +96,11 @@ func createItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 		Description string `json:"description"`
 	}
 
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid request body"})
+		return
+	}
+
 	id := uuid.NewString()
 	now := time.Now().UTC()
 
@@ -109,8 +114,8 @@ func createItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 
 	_, err := client.Collection(collectionName).Doc(id).Set(ctx, item)
 	if err != nil {
-		writeJSON(w, 400, map[string]any{"error": err.Error()})
-		return 
+		writeJSON(w, 500, map[string]any{"error": err.Error()})
+		return
 	}
 
 	writeJSON(w, 201, map[string]any{"item": item})
