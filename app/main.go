@@ -182,21 +182,20 @@ func updateItem(w http.ResponseWriter, r *http.Request, client *firestore.Client
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		log.Printf("JSON decode error: %v", err)
 		writeJSON(w, 400, map[string]any{"error": "Invalid JSON"})
 		return
 	}
 	
 	updates := []firestore.Update{
-		{Path: "UpdatedAt", Value: time.Now().UTC()},
+		{Path: "updatedAt", Value: time.Now().UTC()},
 	}
 
 	if body.Name != nil {
-		updates = append(updates, firestore.Update{Path: "Name", Value: *body.Name})
+		updates = append(updates, firestore.Update{Path: "name", Value: *body.Name})
 	}
 
 	if body.Description != nil {
-		updates = append(updates, firestore.Update{Path: "Description", Value: *body.Description})
+		updates = append(updates, firestore.Update{Path: "description", Value: *body.Description})
 	}
 
 	_, err := client.Collection(collectionName).Doc(id).Update(ctx, updates)
