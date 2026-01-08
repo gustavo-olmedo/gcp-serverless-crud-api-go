@@ -49,6 +49,8 @@ resource "google_cloud_run_v2_service" "api" {
   name = var.service_name
   location = var.region
 
+  deletion_protection = false
+
   template {
     service_account = google_service_account.run_sa.email
 
