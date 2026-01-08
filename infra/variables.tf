@@ -11,3 +11,8 @@ variable "artifact_repo_id" {
   type = string
   default = "containers"
 }
+
+variable "service_name" {
+  type = string
+  default = "crud-api-go"
+}
