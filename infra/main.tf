@@ -24,3 +24,10 @@ resource "google_artifact_registry_repository" "repo" {
   repository_id = var.artifact_repo_id
   format = "DOCKER"
 }
+
+resource "google_firestore_database" "default" {
+  depends_on = [ google_project_service.firestore ]
+  name = "(default)"
+  location_id = var.region
+  type = "FIRESTORE_NATIVE"
+}
