@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/firestore"
@@ -52,6 +53,22 @@ func main() {
 			createItem(w, r, client)
 		case http.MethodGet:
 			listItems(w, r, client)
+		default:
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		}
+	})
+
+	mux.HandleFunc("/items/", func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/items/")
+
+		if id == "" {
+			http.Error(w, "Missing id", http.StatusBadRequest)
+			return
+		}
+
+		switch r.Method {
+		case http.MethodGet:
+			getItem(w, r, client, id)
 		default:
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		}
@@ -130,6 +147,21 @@ func listItems(w http.ResponseWriter, r *http.Request, client *firestore.Client)
 	}
 
 	writeJSON(w, 200, map[string]any{"items": items, "count": len(items)})
+}
+
+func getItem (w http.ResponseWriter, r *http.Request, client *firestore.Client, id string) {
+	ctx := r.Context()
+
+	doc, err := client.Collection(collectionName).Doc(id).Get(ctx)
+	if err != nil || !doc.Exists() {
+		writeJSON(w, 404, map[string]any{"error": "Not Found"})
+		return
+	}
+
+	var item Item
+	_ = doc.DataTo(&item)
+
+	writeJSON(w, 200, map[string]any{"item": item})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
